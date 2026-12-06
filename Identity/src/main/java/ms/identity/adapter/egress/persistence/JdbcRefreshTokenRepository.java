@@ -9,7 +9,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
-import ms.identity.application.port.out.RefreshTokenRepositoryPort;
+
+import ms.identity.application.port.egress.RefreshTokenRepositoryPort;
 
 @Repository
 public class JdbcRefreshTokenRepository implements RefreshTokenRepositoryPort {

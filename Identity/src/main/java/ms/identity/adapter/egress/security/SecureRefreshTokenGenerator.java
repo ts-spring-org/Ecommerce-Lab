@@ -8,7 +8,7 @@ import java.util.HexFormat;
 
 import org.springframework.stereotype.Component;
 
-import ms.identity.application.port.out.RefreshTokenGeneratorPort;
+import ms.identity.application.port.egress.RefreshTokenGeneratorPort;
 
 @Component
 public class SecureRefreshTokenGenerator implements RefreshTokenGeneratorPort {

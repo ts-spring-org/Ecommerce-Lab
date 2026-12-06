@@ -17,11 +17,11 @@ import ms.identity.adapter.ingress.web.dtos.LoginRequest;
 import ms.identity.adapter.ingress.web.dtos.ResendVerificationRequest;
 import ms.identity.adapter.ingress.web.dtos.VerifyEmailRequest;
 import ms.identity.application.command.LoginCommand;
-import ms.identity.application.port.in.LoginUseCase;
-import ms.identity.application.port.in.LogoutUseCase;
-import ms.identity.application.port.in.RefreshTokenUseCase;
-import ms.identity.application.port.in.VerifyEmailUseCase;
-import ms.identity.application.port.in.ResendVerificationEmailUseCase;
+import ms.identity.application.port.ingress.LoginUseCase;
+import ms.identity.application.port.ingress.LogoutUseCase;
+import ms.identity.application.port.ingress.RefreshTokenUseCase;
+import ms.identity.application.port.ingress.ResendVerificationEmailUseCase;
+import ms.identity.application.port.ingress.VerifyEmailUseCase;
 import ms.identity.application.results.TokenPair;
 
 @RestController

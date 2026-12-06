@@ -20,8 +20,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import ms.identity.application.command.RegisterUserCommand;
 import ms.identity.application.exception.EmailAlreadyRegisteredException;
-import ms.identity.application.port.out.PasswordHasherPort;
-import ms.identity.application.port.out.UserRepositoryPort;
+import ms.identity.application.port.egress.PasswordHasherPort;
+import ms.identity.application.port.egress.UserRepositoryPort;
 import ms.identity.application.results.RegisterUserResult;
 import ms.identity.domain.model.EmailAddress;
 import ms.identity.domain.model.User;

@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import ms.identity.adapter.ingress.web.exceptions.GlobalExceptionHandler;
 import ms.identity.application.command.RegisterUserCommand;
 import ms.identity.application.exception.EmailAlreadyRegisteredException;
-import ms.identity.application.port.in.RegisterUserUseCase;
+import ms.identity.application.port.ingress.RegisterUserUseCase;
 import ms.identity.application.results.RegisterUserResult;
 import ms.identity.domain.model.UserStatus;
 

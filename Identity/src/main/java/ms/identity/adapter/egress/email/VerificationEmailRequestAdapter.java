@@ -9,10 +9,11 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import ms.identity.application.port.out.EmailVerificationRepositoryPort;
-import ms.identity.application.port.out.OutboxRepositoryPort;
-import ms.identity.application.port.out.RefreshTokenGeneratorPort;
-import ms.identity.application.port.out.VerificationEmailRequestPort;
+
+import ms.identity.application.port.egress.EmailVerificationRepositoryPort;
+import ms.identity.application.port.egress.OutboxRepositoryPort;
+import ms.identity.application.port.egress.RefreshTokenGeneratorPort;
+import ms.identity.application.port.egress.VerificationEmailRequestPort;
 import ms.identity.domain.model.User;
 import tools.jackson.databind.ObjectMapper;
 

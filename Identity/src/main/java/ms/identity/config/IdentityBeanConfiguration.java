@@ -4,10 +4,11 @@ import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import ms.identity.application.port.in.RegisterUserUseCase;
-import ms.identity.application.port.out.PasswordHasherPort;
-import ms.identity.application.port.out.UserRepositoryPort;
-import ms.identity.application.port.out.VerificationEmailRequestPort;
+
+import ms.identity.application.port.egress.PasswordHasherPort;
+import ms.identity.application.port.egress.UserRepositoryPort;
+import ms.identity.application.port.egress.VerificationEmailRequestPort;
+import ms.identity.application.port.ingress.RegisterUserUseCase;
 import ms.identity.application.service.RegisterUserService;
 
 @Configuration

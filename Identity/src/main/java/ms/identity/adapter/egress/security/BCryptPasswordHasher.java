@@ -4,7 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
-import ms.identity.application.port.out.PasswordHasherPort;
+
+import ms.identity.application.port.egress.PasswordHasherPort;
 
 @Component
 public class BCryptPasswordHasher implements PasswordHasherPort {

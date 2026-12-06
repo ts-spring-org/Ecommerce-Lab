@@ -1,11 +1,12 @@
 package ms.identity.adapter.egress.email;
 
 import jakarta.mail.internet.MimeMessage;
+import ms.identity.application.port.egress.EmailSenderPort;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
-import ms.identity.application.port.out.EmailSenderPort;
 
 @Component
 public class SmtpEmailSender implements EmailSenderPort {

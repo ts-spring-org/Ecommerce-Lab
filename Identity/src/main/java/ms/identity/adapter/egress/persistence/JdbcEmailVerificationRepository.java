@@ -5,7 +5,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import ms.identity.application.port.out.EmailVerificationRepositoryPort;
+
+import ms.identity.application.port.egress.EmailVerificationRepositoryPort;
 
 @Repository
 public class JdbcEmailVerificationRepository implements EmailVerificationRepositoryPort {

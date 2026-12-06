@@ -1,4 +1,4 @@
-package ms.identity.application.port.out;
+package ms.identity.application.port.egress;
 
 public interface PasswordHasherPort {
 	String hash(final String rawPassword);

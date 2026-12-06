@@ -7,7 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import ms.identity.application.exception.EmailAlreadyRegisteredException;
-import ms.identity.application.port.out.UserRepositoryPort;
+import ms.identity.application.port.egress.UserRepositoryPort;
 import ms.identity.domain.model.EmailAddress;
 import ms.identity.domain.model.User;
 

@@ -1,4 +1,4 @@
-package ms.identity.application.port.out;
+package ms.identity.application.port.egress;
 
 import ms.identity.domain.model.User;
 

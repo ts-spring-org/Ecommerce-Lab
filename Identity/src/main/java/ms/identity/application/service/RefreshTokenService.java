@@ -9,11 +9,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ms.identity.application.exception.InvalidRefreshTokenException;
-import ms.identity.application.port.in.RefreshTokenUseCase;
-import ms.identity.application.port.out.AccessTokenProviderPort;
-import ms.identity.application.port.out.RefreshTokenGeneratorPort;
-import ms.identity.application.port.out.RefreshTokenRepositoryPort;
-import ms.identity.application.port.out.UserRepositoryPort;
+import ms.identity.application.port.egress.AccessTokenProviderPort;
+import ms.identity.application.port.egress.RefreshTokenGeneratorPort;
+import ms.identity.application.port.egress.RefreshTokenRepositoryPort;
+import ms.identity.application.port.egress.UserRepositoryPort;
+import ms.identity.application.port.ingress.RefreshTokenUseCase;
 import ms.identity.application.results.TokenPair;
 import ms.identity.domain.model.UserStatus;
 

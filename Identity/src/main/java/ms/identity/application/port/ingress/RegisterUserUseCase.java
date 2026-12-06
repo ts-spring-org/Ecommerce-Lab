@@ -1,4 +1,4 @@
-package ms.identity.application.port.in;
+package ms.identity.application.port.ingress;
 
 import ms.identity.application.command.RegisterUserCommand;
 import ms.identity.application.results.RegisterUserResult;

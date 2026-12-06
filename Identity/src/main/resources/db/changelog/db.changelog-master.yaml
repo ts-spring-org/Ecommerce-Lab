@@ -1,10 +1,22 @@
 databaseChangeLog:
-- include:
-    file: db/changelog/changes/001-create-users-table.sql
-    relativeToChangelogFile: false
-- include:
-    file: db/changelog/changes/002-create-authentication-tables.sql
-    relativeToChangelogFile: false
-- include:
-    file: db/changelog/changes/003-create-auth-rate-limits.sql
-    relativeToChangelogFile: false
+  - include:
+      file: db/changelog/changes/001-create-users-table.sql
+      relativeToChangelogFile: false
+
+  - include:
+      file: db/changelog/changes/002-create-authentication-tables.sql
+      relativeToChangelogFile: false
+
+  - include:
+      file: db/changelog/changes/003-create-auth-rate-limits.sql
+      relativeToChangelogFile: false
+
+  - changeSet:
+      id: 004-add-outbox-claim-lease
+      author: identity
+      changes:
+        - sqlFile:
+            path: db/changelog/changes/004-add-outbox-claim-lease.sql
+            relativeToChangelogFile: false
+            splitStatements: true
+            stripComments: true

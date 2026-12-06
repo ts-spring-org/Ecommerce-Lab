@@ -1,4 +1,4 @@
-package ms.identity.application.port.in;
+package ms.identity.application.port.ingress;
 
 import ms.identity.application.command.LoginCommand;
 import ms.identity.application.results.TokenPair;

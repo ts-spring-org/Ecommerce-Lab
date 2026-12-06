@@ -5,10 +5,10 @@ import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ms.identity.application.exception.InvalidVerificationTokenException;
-import ms.identity.application.port.in.VerifyEmailUseCase;
-import ms.identity.application.port.out.EmailVerificationRepositoryPort;
-import ms.identity.application.port.out.RefreshTokenGeneratorPort;
-import ms.identity.application.port.out.UserRepositoryPort;
+import ms.identity.application.port.egress.EmailVerificationRepositoryPort;
+import ms.identity.application.port.egress.RefreshTokenGeneratorPort;
+import ms.identity.application.port.egress.UserRepositoryPort;
+import ms.identity.application.port.ingress.VerifyEmailUseCase;
 import ms.identity.domain.model.UserStatus;
 
 @Service

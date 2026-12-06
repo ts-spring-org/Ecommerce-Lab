@@ -11,7 +11,7 @@ import jakarta.validation.Valid;
 import ms.identity.adapter.ingress.web.dtos.RegisterUserRequest;
 import ms.identity.adapter.ingress.web.dtos.RegisterUserResponse;
 import ms.identity.application.command.RegisterUserCommand;
-import ms.identity.application.port.in.RegisterUserUseCase;
+import ms.identity.application.port.ingress.RegisterUserUseCase;
 import ms.identity.application.results.RegisterUserResult;
 
 @RestController

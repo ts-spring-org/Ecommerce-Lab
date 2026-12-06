@@ -4,9 +4,10 @@ import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ms.identity.application.port.in.LogoutUseCase;
-import ms.identity.application.port.out.RefreshTokenGeneratorPort;
-import ms.identity.application.port.out.RefreshTokenRepositoryPort;
+
+import ms.identity.application.port.egress.RefreshTokenGeneratorPort;
+import ms.identity.application.port.egress.RefreshTokenRepositoryPort;
+import ms.identity.application.port.ingress.LogoutUseCase;
 
 @Service
 public class LogoutService implements LogoutUseCase {

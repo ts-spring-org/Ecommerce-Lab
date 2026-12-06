@@ -31,13 +31,13 @@
 
 ### Project configuration
 
-| Decision | Choice |
-| --- | --- | 
-| Language | Java 17 | 
-| Framework | Spring Boot 4.x | 
-| Architecture | Hexagonal | 
-| Development | Guided | 
-| Database | PostgreSQL | 
-| Database strategy | Schema per service | 
-| First service | Identity Service | 
-| First feature | User Registration | 
+| Decision          | Choice             |
+| ----------------- | ------------------ |
+| Language          | Java 17            |
+| Framework         | Spring Boot 4.x    |
+| Architecture      | Hexagonal          |
+| Development       | Guided             |
+| Database          | PostgreSQL         |
+| Database strategy | Schema per service |
+| First service     | Identity Service   |
+| First feature     | User Registration  |
