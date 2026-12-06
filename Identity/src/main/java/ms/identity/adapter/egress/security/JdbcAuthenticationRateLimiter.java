@@ -17,7 +17,7 @@ public class JdbcAuthenticationRateLimiter {
 
 	public boolean allow(final String bucketKey, final Instant now, final int maximum, final Duration window) {
 		long seconds = window.toSeconds();
-		Timestamp blockedUntil = jdbc.queryForObject("""
+		final String query = """
 				INSERT INTO auth_rate_limits
 				    (bucket_key, window_started_at, request_count, blocked_until, updated_at)
 				VALUES (?, ?, 1, NULL, ?)
@@ -58,16 +58,19 @@ public class JdbcAuthenticationRateLimiter {
 				    updated_at = ?
 
 				RETURNING blocked_until
-				""", (rs, row) -> rs.getTimestamp("blocked_until"), bucketKey, Timestamp.from(now), Timestamp.from(now),
-				seconds, Timestamp.from(now), Timestamp.from(now), Timestamp.from(now), seconds, Timestamp.from(now),
-				Timestamp.from(now), seconds, Timestamp.from(now), maximum, Timestamp.from(now), 300L,
-				Timestamp.from(now));
+				""";
+		
+		final Timestamp blockedUntil = jdbc.queryForObject(query, (rs, row) -> rs.getTimestamp("blocked_until"), bucketKey,
+				Timestamp.from(now), Timestamp.from(now), seconds, Timestamp.from(now), Timestamp.from(now),
+				Timestamp.from(now), seconds, Timestamp.from(now), Timestamp.from(now), seconds, Timestamp.from(now),
+				maximum, Timestamp.from(now), 300L, Timestamp.from(now));
+		
 		return blockedUntil == null || !blockedUntil.toInstant().isAfter(now);
 	}
 
 	@Scheduled(cron = "0 15 3 * * *")
-	public void cleanupOldBuckets() {
-		deleteExpired(Instant.now().minus(Duration.ofDays(2)));
+	public int cleanupOldBuckets() {
+		return deleteExpired(Instant.now().minus(Duration.ofDays(2)));
 	}
 
 	public int deleteExpired(final Instant cutoff) {

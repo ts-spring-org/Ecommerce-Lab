@@ -57,9 +57,9 @@ public class LoginService implements LoginUseCase {
 		String client = normalizeClient(command.clientType());
 		User user = users.findByEmail(EmailAddress.of(command.email())).orElseThrow(InvalidCredentialsException::new);
 		if (!passwords.matches(command.password(), user.getPasswordHash().encodedValue()))
-			throw new InvalidCredentialsException();
+			throw new InvalidCredentialsException("Invalid email or password");
 		if (user.getStatus() != UserStatus.ACTIVE)
-			throw new InvalidCredentialsException();
+			throw new InvalidCredentialsException("Invalid email or password");
 
 		Instant now = Instant.now(clock);
 		UUID family = UUID.randomUUID(), id = UUID.randomUUID();

@@ -36,53 +36,68 @@ public class AuthController {
     private final boolean cookieSecure;
     private final String sameSite;
 
-    public AuthController(LoginUseCase login,RefreshTokenUseCase refresh,LogoutUseCase logout,
-            VerifyEmailUseCase verifyEmail,ResendVerificationEmailUseCase resendVerification,
-            @Value("${identity.security.refresh-token.ttl}") Duration refreshTtl,
-            @Value("${identity.security.web.cookie-secure:true}") boolean cookieSecure,
-            @Value("${identity.security.web.cookie-same-site:Lax}") String sameSite) {
+    public AuthController(
+    		final LoginUseCase login, 
+    		final RefreshTokenUseCase refresh, 
+    		final LogoutUseCase logout,
+            final VerifyEmailUseCase verifyEmail, 
+            final ResendVerificationEmailUseCase resendVerification,
+            @Value("${identity.security.refresh-token.ttl}") final Duration refreshTtl,
+            @Value("${identity.security.web.cookie-secure:true}") final boolean cookieSecure,
+            @Value("${identity.security.web.cookie-same-site:Lax}") final String sameSite
+    ) {
         this.login=login; this.refresh=refresh; this.logout=logout;
         this.verifyEmail=verifyEmail; this.resendVerification=resendVerification;
         this.refreshTtl=refreshTtl; this.cookieSecure=cookieSecure; this.sameSite=sameSite;
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AccessTokenResponse> webLogin(@Valid @RequestBody LoginRequest request) {
-        TokenPair pair=login.login(new LoginCommand(request.email(),request.password(),"WEB"));
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Pragma","no-cache")
-                .header(HttpHeaders.SET_COOKIE,refreshCookie(pair.refreshToken(),refreshTtl).toString())
-                .body(new AccessTokenResponse(pair.accessToken(),pair.tokenType(),pair.expiresInSeconds()));
+    public ResponseEntity<AccessTokenResponse> webLogin(@Valid @RequestBody final LoginRequest request) {
+        final TokenPair pair = login.login(new LoginCommand(request.email(), request.password(), "WEB"));
+        return ResponseEntity.ok()
+        		.cacheControl(CacheControl.noStore())
+        		.header("Pragma","no-cache")
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(pair.refreshToken(), refreshTtl).toString())
+                .body(new AccessTokenResponse(pair.accessToken(), pair.tokenType(), pair.expiresInSeconds()));
     }
 
     @PostMapping("/mobile/login")
-    public ResponseEntity<TokenPair> mobileLogin(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Pragma","no-cache")
-                .body(login.login(new LoginCommand(request.email(),request.password(),"MOBILE")));
+    public ResponseEntity<TokenPair> mobileLogin(@Valid @RequestBody final LoginRequest request) {
+        return ResponseEntity.ok()
+        		.cacheControl(CacheControl.noStore())
+        		.header("Pragma","no-cache")
+                .body(login.login(new LoginCommand(request.email(), request.password(), "MOBILE")));
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AccessTokenResponse> webRefresh(@CookieValue(name="refresh_token",required=false) String token) {
-        TokenPair pair=refresh.refresh(token,"WEB");
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Pragma","no-cache")
-                .header(HttpHeaders.SET_COOKIE,refreshCookie(pair.refreshToken(),refreshTtl).toString())
-                .body(new AccessTokenResponse(pair.accessToken(),pair.tokenType(),pair.expiresInSeconds()));
+    public ResponseEntity<AccessTokenResponse> webRefresh(@CookieValue(name="refresh_token", required=false) final String token) {
+        final TokenPair pair = refresh.refresh(token,"WEB");
+        return ResponseEntity.ok()
+        		.cacheControl(CacheControl.noStore())
+        		.header("Pragma","no-cache")
+                .header(HttpHeaders.SET_COOKIE,refreshCookie(pair.refreshToken(), refreshTtl).toString())
+                .body(new AccessTokenResponse(pair.accessToken(), pair.tokenType(), pair.expiresInSeconds()));
     }
 
     @PostMapping("/mobile/refresh")
-    public ResponseEntity<TokenPair> mobileRefresh(@RequestHeader(name="X-Refresh-Token",required=false) String token) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Pragma","no-cache")
+    public ResponseEntity<TokenPair> mobileRefresh(@RequestHeader(name="X-Refresh-Token", required=false) final String token) {
+        return ResponseEntity.ok()
+        		.cacheControl(CacheControl.noStore())
+        		.header("Pragma","no-cache")
                 .body(refresh.refresh(token,"MOBILE"));
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> webLogout(@CookieValue(name="refresh_token",required=false) String token) {
+    public ResponseEntity<Void> webLogout(@CookieValue(name="refresh_token", required=false) final String token) {
         logout.logout(token,"WEB");
-        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE,refreshCookie("",Duration.ZERO).toString()).build();
+        return ResponseEntity.noContent()
+        		.header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO).toString())
+        		.build();
     }
 
     @PostMapping("/mobile/logout")
-    public ResponseEntity<Void> mobileLogout(@RequestHeader(name="X-Refresh-Token",required=false) String token) {
-        logout.logout(token,"MOBILE");
+    public ResponseEntity<Void> mobileLogout(@RequestHeader(name="X-Refresh-Token", required=false) final String token) {
+        logout.logout(token, "MOBILE");
         return ResponseEntity.noContent().build();
     }
 
@@ -93,18 +108,19 @@ public class AuthController {
     }
 
     @PostMapping("/resend-verification")
-    public ResponseEntity<Void> resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
+    public ResponseEntity<Void> resendVerification(@Valid @RequestBody final ResendVerificationRequest request) {
         resendVerification.resend(request.email());
         return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).build();
     }
 
     @GetMapping("/me")
-    public ResponseEntity<Map<String,Object>> me(@AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(Map.of("userId",jwt.getSubject(),"roles",jwt.getClaimAsStringList("roles")));
+    public ResponseEntity<Map<String,Object>> me(@AuthenticationPrincipal final Jwt jwt) {
+        return ResponseEntity.ok()
+        		.cacheControl(CacheControl.noStore())
+                .body(Map.of("userId", jwt.getSubject(), "roles", jwt.getClaimAsStringList("roles")));
     }
 
-    private ResponseCookie refreshCookie(String token,Duration maxAge) {
+    private ResponseCookie refreshCookie(final String token, final Duration maxAge) {
         return ResponseCookie.from("refresh_token",token).httpOnly(true).secure(cookieSecure)
                 .sameSite(sameSite).path("/api/v1/auth").maxAge(maxAge).build();
     }

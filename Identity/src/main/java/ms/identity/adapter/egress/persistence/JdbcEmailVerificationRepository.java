@@ -18,22 +18,34 @@ public class JdbcEmailVerificationRepository implements EmailVerificationReposit
 
 	@Override
 	public void invalidateOutstanding(final UUID userId, final Instant at) {
-		jdbc.update("UPDATE email_verification_tokens SET consumed_at=? WHERE user_id=? AND consumed_at IS NULL",
-				JdbcConverters.toTimestamp(at), userId);
+		final String query = """
+				UPDATE email_verification_tokens
+				SET consumed_at=?
+				WHERE user_id=? AND consumed_at IS NULL
+				""";
+		jdbc.update(query, JdbcConverters.toTimestamp(at), userId);
 	}
 
 	@Override
 	public void insert(final UUID id, final UUID userId, final String hash, final Instant created,
 			final Instant expires) {
-		jdbc.update(
-				"INSERT INTO email_verification_tokens (id,user_id,token_hash,created_at,expires_at) VALUES (?,?,?,?,?)",
-				id, userId, hash, JdbcConverters.toTimestamp(created), JdbcConverters.toTimestamp(expires));
+		final String query = """
+				INSERT INTO EMAIL_VERIFICATION_TOKENS
+				(ID, USER_ID, TOKEN_HASH, CREATED_AT, EXPIRES_AT)
+				VALUES (?,?,?,?,?)
+				""";
+		jdbc.update(query, id, userId, hash, JdbcConverters.toTimestamp(created), JdbcConverters.toTimestamp(expires));
 	}
 
 	@Override
 	public Optional<VerificationToken> findByHashForUpdate(final String hash) {
-		return jdbc.query(
-				"SELECT id,user_id,expires_at,consumed_at FROM email_verification_tokens WHERE token_hash=? FOR UPDATE",
+		final String query = """
+				SELECT id, user_id,expires_at,consumed_at
+				FROM email_verification_tokens
+				WHERE token_hash=?
+				FOR UPDATE
+				""";
+		return jdbc.query(query,
 				(rs, row) -> new VerificationToken(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class),
 						rs.getTimestamp("expires_at").toInstant(),
 						rs.getTimestamp("consumed_at") == null ? null : rs.getTimestamp("consumed_at").toInstant()),
@@ -42,8 +54,12 @@ public class JdbcEmailVerificationRepository implements EmailVerificationReposit
 
 	@Override
 	public void consume(final UUID id, final Instant at) {
-		int rows = jdbc.update("UPDATE email_verification_tokens SET consumed_at=? WHERE id=? AND consumed_at IS NULL",
-				JdbcConverters.toTimestamp(at), id);
+		final String query = """
+				UPDATE email_verification_tokens
+				SET consumed_at=?
+				WHERE id=? AND consumed_at IS NULL
+				""";
+		int rows = jdbc.update(query, JdbcConverters.toTimestamp(at), id);
 		if (rows != 1)
 			throw new IllegalStateException("Verification token was already consumed");
 	}

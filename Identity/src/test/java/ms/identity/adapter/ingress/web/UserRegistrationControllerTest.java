@@ -33,7 +33,7 @@ public class UserRegistrationControllerTest {
 	private static final Instant CREATED_AT = Instant.parse("2026-11-18T10:00:00Z");
 
 	@Mock
-	private RegisterUserUseCase registerUserUseCase;
+	private RegisterUserUseCase registerUserUseCaseMock;
 
 	@InjectMocks
 	private UserRegistrationController userRegistrationController;
@@ -49,7 +49,7 @@ public class UserRegistrationControllerTest {
 		final RegisterUserResult result = new RegisterUserResult(USER_ID, "user@example.com",
 				UserStatus.PENDING_VERIFICATION, CREATED_AT);
 
-		when(registerUserUseCase.register(any(RegisterUserCommand.class))).thenReturn(result);
+		when(registerUserUseCaseMock.register(any(RegisterUserCommand.class))).thenReturn(result);
 
 		final String request = """
 				{
@@ -60,12 +60,15 @@ public class UserRegistrationControllerTest {
 				}
 				""";
 
-		mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(request))
-				.andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(USER_ID.toString()))
+		mockMvc.perform(post("/api/v1/auth/register")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(request))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.id").value(USER_ID.toString()))
 				.andExpect(jsonPath("$.email").value("user@example.com"))
 				.andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"));
 
-		verify(registerUserUseCase).register(any(RegisterUserCommand.class));
+		verify(registerUserUseCaseMock).register(any(RegisterUserCommand.class));
 	}
 
 	@Test
@@ -81,7 +84,9 @@ public class UserRegistrationControllerTest {
 				}
 				""";
 
-		mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(request))
+		mockMvc.perform(post("/api/v1/auth/register")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(request))
 				.andExpect(status().isBadRequest());
 	}
 
@@ -89,7 +94,7 @@ public class UserRegistrationControllerTest {
 	void shouldReturnConflict_whenEmailAlreadyExists() throws Exception {
 		setup();
 
-		when(registerUserUseCase.register(any(RegisterUserCommand.class)))
+		when(registerUserUseCaseMock.register(any(RegisterUserCommand.class)))
 				.thenThrow(new EmailAlreadyRegisteredException());
 
 		final String request = """

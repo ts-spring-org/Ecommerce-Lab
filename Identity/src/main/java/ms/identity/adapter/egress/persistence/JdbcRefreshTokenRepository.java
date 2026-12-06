@@ -33,37 +33,55 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepositoryPort {
 	@Override
 	public void insert(final UUID id, final UUID userId, final UUID familyId, final String tokenHash,
 			final String clientType, final Instant createdAt, final Instant expiresAt) {
-		jdbc.update(
-				"INSERT INTO refresh_tokens (id,user_id,family_id,token_hash,client_type,created_at,expires_at) VALUES (?,?,?,?,?,?,?)",
-				id, userId, familyId, tokenHash, clientType, JdbcConverters.toTimestamp(createdAt),
+		final String query = """
+				INSERT INTO refresh_tokens (id, user_id, family_id, token_hash, client_type, created_at, expires_at)
+				VALUES (?,?,?,?,?,?,?)
+				""";
+		jdbc.update(query, id, userId, familyId, tokenHash, clientType, JdbcConverters.toTimestamp(createdAt),
 				JdbcConverters.toTimestamp(expiresAt));
 	}
 
 	@Override
 	public Optional<StoredRefreshToken> findByHashForUpdate(final String hash) {
-		return jdbc.query(
-				"SELECT id,user_id,family_id,token_hash,client_type,expires_at,consumed_at,revoked_at FROM refresh_tokens WHERE token_hash=? FOR UPDATE",
-				MAPPER, hash).stream().findFirst();
+		final String query = """
+				SELECT id, user_id, family_id, token_hash, client_type, expires_at, consumed_at, revoked_at
+				FROM refresh_tokens
+				WHERE token_hash=?
+				FOR UPDATE
+				""";
+		return jdbc.query(query, MAPPER, hash).stream().findFirst();
 	}
 
 	@Override
 	public void consume(final UUID id, final Instant at, final UUID replacementId) {
-		int rows = jdbc.update(
-				"UPDATE refresh_tokens SET consumed_at=?,replaced_by_token_id=? WHERE id=? AND consumed_at IS NULL AND revoked_at IS NULL",
-				JdbcConverters.toTimestamp(at), replacementId, id);
+		final String query = """
+				UPDATE refresh_tokens
+				SET consumed_at=?, replaced_by_token_id=?
+				WHERE id=? AND consumed_at IS NULL AND revoked_at IS NULL
+				""";
+
+		int rows = jdbc.update(query, JdbcConverters.toTimestamp(at), replacementId, id);
 		if (rows != 1)
 			throw new IllegalStateException("Refresh token is no longer active");
 	}
 
 	@Override
 	public void revokeFamily(final UUID familyId, final Instant at) {
-		jdbc.update("UPDATE refresh_tokens SET revoked_at=? WHERE family_id=? AND revoked_at IS NULL",
-				JdbcConverters.toTimestamp(at), familyId);
+		final String query = """
+				UPDATE refresh_tokens
+				SET revoked_at=?
+				WHERE family_id=? AND revoked_at IS NULL
+				""";
+		jdbc.update(query, JdbcConverters.toTimestamp(at), familyId);
 	}
 
 	@Override
 	public void revokeAllForUser(final UUID userId, final Instant at) {
-		jdbc.update("UPDATE refresh_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
-				JdbcConverters.toTimestamp(at), userId);
+		final String query = """
+				UPDATE refresh_tokens
+				SET revoked_at=?
+				WHERE user_id=? AND revoked_at IS NULL
+				""";
+		jdbc.update(query, JdbcConverters.toTimestamp(at), userId);
 	}
 }

@@ -1,7 +1,6 @@
 package ms.identity.adapter.egress.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -14,8 +13,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,49 +38,42 @@ public class UserPersistenceAdapterTest {
 	@InjectMocks
 	private UserPersistenceAdapter adapter;
 
-	private final String EMAIL = "user@email.com";
-	private final UUID ID = UUID.randomUUID();
-	private final User USER = User.register(UUID.randomUUID(), EmailAddress.of(EMAIL),
-			new PasswordHash("encodedPassword"), "First", "Last", Instant.now());
-	private final UserJpaEntity USER_JPA_ENTITY = new UserJpaEntity(USER.getId(), EMAIL,
-			USER.getPasswordHash().encodedValue(), USER.getFirstName(), USER.getLastName(), USER.getStatus(),
-			USER.getCreatedAt(), USER.getUpdatedAt());
+	private User user;
+	private UserJpaEntity userJpaEntity;
+	private static final String EMAIL = "user@email.com";
+	private static final UUID ID = UUID.randomUUID();
+	private static final String EMAIL_CONSTRAINT = "uk_users_email";
+	private static final String USERNAME_CONSTRAINT = "uk_users_username";
 
-	@Test
-	void shouldReturnTrueWhenEmailExists() {
-		when(repositoryMock.existsByEmail(EMAIL)).thenReturn(true);
-
-		boolean existsByEmail = adapter.existsByEmail(EmailAddress.of("User@Email.COM"));
-
-		assertTrue(existsByEmail);
-		verify(repositoryMock).existsByEmail(EMAIL);
+	@BeforeEach
+	void setup() {
+		user = User.register(UUID.randomUUID(), EmailAddress.of(EMAIL), new PasswordHash("encodedPassword"), "First",
+				"Last", Instant.now());
+		userJpaEntity = new UserJpaEntity(user.getId(), EMAIL, user.getPasswordHash().encodedValue(),
+				user.getFirstName(), user.getLastName(), user.getStatus(), user.getCreatedAt(), user.getUpdatedAt());
 	}
 
-	@Test
-	void shouldReturnFalseWhenEmailDoesNotExist() {
-		when(repositoryMock.existsByEmail(EMAIL)).thenReturn(false);
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void shouldReturnExistsByEmail(final boolean exists) {
+		when(repositoryMock.existsByEmail(EMAIL)).thenReturn(exists);
 
 		boolean existsByEmail = adapter.existsByEmail(EmailAddress.of(EMAIL));
 
-		assertFalse(existsByEmail);
+		assertEquals(exists, existsByEmail);
 		verify(repositoryMock).existsByEmail(EMAIL);
 	}
 
 	@Test
 	void shouldReturnUserWhenFindByEmailExists() {
-		when(mapperMock.mapToUserDomain(USER_JPA_ENTITY)).thenReturn(USER);
-		when(repositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(USER_JPA_ENTITY));
+		when(mapperMock.mapToUserDomain(userJpaEntity)).thenReturn(user);
+		when(repositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(userJpaEntity));
 
-		Optional<User> user = adapter.findByEmail(EmailAddress.of(EMAIL));
+		Optional<User> actualUser = adapter.findByEmail(EmailAddress.of(EMAIL));
 
-		assertEquals(USER.getId(), user.get().getId());
-		assertEquals(USER.getEmail(), user.get().getEmail());
-		assertEquals(USER.getFirstName(), user.get().getFirstName());
-		assertEquals(USER.getLastName(), user.get().getLastName());
-		assertEquals(USER.getPasswordHash(), user.get().getPasswordHash());
-		assertEquals(USER.getStatus(), user.get().getStatus());
-
-		verify(mapperMock).mapToUserDomain(USER_JPA_ENTITY);
+		assertTrue(actualUser.isPresent());
+		verifyUserProperties(actualUser.get());
+		verify(mapperMock).mapToUserDomain(userJpaEntity);
 		verify(repositoryMock).findByEmail(EMAIL);
 	}
 
@@ -89,24 +84,19 @@ public class UserPersistenceAdapterTest {
 		adapter.findByEmail(EmailAddress.of(EMAIL));
 
 		verify(repositoryMock).findByEmail(EMAIL);
-		verify(mapperMock, never()).mapToUserDomain(USER_JPA_ENTITY);
+		verify(mapperMock, never()).mapToUserDomain(userJpaEntity);
 	}
 
 	@Test
 	void shouldReturnUserWhenFindByIdExists() {
-		when(mapperMock.mapToUserDomain(USER_JPA_ENTITY)).thenReturn(USER);
-		when(repositoryMock.findById(ID)).thenReturn(Optional.of(USER_JPA_ENTITY));
+		when(mapperMock.mapToUserDomain(userJpaEntity)).thenReturn(user);
+		when(repositoryMock.findById(ID)).thenReturn(Optional.of(userJpaEntity));
 
-		Optional<User> user = adapter.findById(ID);
+		Optional<User> actualUser = adapter.findById(ID);
 
-		assertEquals(USER.getId(), user.get().getId());
-		assertEquals(USER.getEmail(), user.get().getEmail());
-		assertEquals(USER.getFirstName(), user.get().getFirstName());
-		assertEquals(USER.getLastName(), user.get().getLastName());
-		assertEquals(USER.getPasswordHash(), user.get().getPasswordHash());
-		assertEquals(USER.getStatus(), user.get().getStatus());
-
-		verify(mapperMock).mapToUserDomain(USER_JPA_ENTITY);
+		assertTrue(actualUser.isPresent());
+		verifyUserProperties(actualUser.get());
+		verify(mapperMock).mapToUserDomain(userJpaEntity);
 		verify(repositoryMock).findById(ID);
 	}
 
@@ -114,69 +104,101 @@ public class UserPersistenceAdapterTest {
 	void shouldReturnEmptyWhenFindByIdNotFound() {
 		when(repositoryMock.findById(ID)).thenReturn(Optional.empty());
 
-		adapter.findById(ID);
+		Optional<User> actualUser = adapter.findById(ID);
+		assertTrue(actualUser.isEmpty());
 
 		verify(repositoryMock).findById(ID);
-		verify(mapperMock, never()).mapToUserDomain(USER_JPA_ENTITY);
+		verify(mapperMock, never()).mapToUserDomain(userJpaEntity);
 	}
 
 	@Test
 	void shouldSaveUserSuccessfully() {
-		when(mapperMock.mapToUserJpaEntity(USER)).thenReturn(USER_JPA_ENTITY);
-		when(repositoryMock.saveAndFlush(USER_JPA_ENTITY)).thenReturn(USER_JPA_ENTITY);
+		stubJpaMapping();
+		when(repositoryMock.saveAndFlush(userJpaEntity)).thenReturn(userJpaEntity);
 
-		adapter.save(USER);
+		adapter.save(user);
 
-		verify(mapperMock).mapToUserJpaEntity(USER);
-		verify(repositoryMock).saveAndFlush(USER_JPA_ENTITY);
+		verifySaveInteractions();
 	}
 
 	@Test
 	void shouldThrowEmailAlreadyRegisteredExceptionWhenEmailConstraintViolated() {
-		ConstraintViolationException violation = mock(ConstraintViolationException.class);
-		when(mapperMock.mapToUserJpaEntity(USER)).thenReturn(USER_JPA_ENTITY);
+		stubJpaMapping();
+		DataIntegrityViolationException exception = dataIntegrityViolationWithConstraint(EMAIL_CONSTRAINT);
 
-		when(violation.getConstraintName()).thenReturn("uk_users_email");
+		when(repositoryMock.saveAndFlush(userJpaEntity)).thenThrow(exception);
 
-		DataIntegrityViolationException exception = new DataIntegrityViolationException("duplicate email", violation);
-		when(repositoryMock.saveAndFlush(USER_JPA_ENTITY)).thenThrow(exception);
+		assertThrows(EmailAlreadyRegisteredException.class, () -> adapter.save(user));
 
-		assertThrows(EmailAlreadyRegisteredException.class, () -> adapter.save(USER));
-
-		verify(mapperMock).mapToUserJpaEntity(USER);
-		verify(repositoryMock).saveAndFlush(USER_JPA_ENTITY);
+		verifySaveInteractions();
 	}
 
 	@Test
 	void shouldRethrowDataIntegrityViolationExceptionWhenConstraintIsDifferent() {
-		ConstraintViolationException violation = mock(ConstraintViolationException.class);
-		when(mapperMock.mapToUserJpaEntity(USER)).thenReturn(USER_JPA_ENTITY);
+		stubJpaMapping();
+		DataIntegrityViolationException exception = dataIntegrityViolationWithConstraint(USERNAME_CONSTRAINT);
 
-		when(violation.getConstraintName()).thenReturn("uk_users_username");
-		DataIntegrityViolationException exception = new DataIntegrityViolationException("duplicate", violation);
-		when(repositoryMock.saveAndFlush(USER_JPA_ENTITY)).thenThrow(exception);
-		
-		assertThrows(DataIntegrityViolationException.class, () -> adapter.save(USER));
+		when(repositoryMock.saveAndFlush(userJpaEntity)).thenThrow(exception);
 
-		verify(mapperMock).mapToUserJpaEntity(USER);
-		verify(repositoryMock).saveAndFlush(USER_JPA_ENTITY);
+		assertThrows(DataIntegrityViolationException.class, () -> adapter.save(user));
+
+		verifySaveInteractions();
 	}
 
 	@Test
 	void shouldRethrowDataIntegrityViolationExceptionWhenNoConstraintViolationExists() {
-		when(mapperMock.mapToUserJpaEntity(USER)).thenReturn(USER_JPA_ENTITY);
+		stubJpaMapping();
 		DataIntegrityViolationException exception = new DataIntegrityViolationException("Database error");
 
-		when(repositoryMock.saveAndFlush(USER_JPA_ENTITY)).thenThrow(exception);
+		when(repositoryMock.saveAndFlush(userJpaEntity)).thenThrow(exception);
 
-		assertThrows(DataIntegrityViolationException.class, () -> adapter.save(USER));
+		assertThrows(DataIntegrityViolationException.class, () -> adapter.save(user));
 
-		verify(mapperMock).mapToUserJpaEntity(USER);
-		verify(repositoryMock).saveAndFlush(USER_JPA_ENTITY);
+		verifySaveInteractions();
 	}
 
 	@Test
 	void shouldDetectConstraintViolationInNestedCauseChain() {
+		stubJpaMapping();
+		ConstraintViolationException violation = mock(ConstraintViolationException.class);
+		when(violation.getConstraintName()).thenReturn(EMAIL_CONSTRAINT);
 
+		RuntimeException nestedException = new RuntimeException(violation);
+
+		DataIntegrityViolationException exception = new DataIntegrityViolationException("wrapped exception",
+				nestedException);
+		when(repositoryMock.saveAndFlush(userJpaEntity)).thenThrow(exception);
+
+		assertThrows(EmailAlreadyRegisteredException.class, () -> adapter.save(user));
+
+		verifySaveInteractions();
+
+	}
+
+	private void stubJpaMapping() {
+		when(mapperMock.mapToUserJpaEntity(user)).thenReturn(userJpaEntity);
+	}
+
+	private void verifyUserProperties(final User actual) {
+		assertEquals(user.getId(), actual.getId());
+		assertEquals(user.getEmail(), actual.getEmail());
+		assertEquals(user.getFirstName(), actual.getFirstName());
+		assertEquals(user.getLastName(), actual.getLastName());
+		assertEquals(user.getPasswordHash(), actual.getPasswordHash());
+		assertEquals(user.getStatus(), actual.getStatus());
+	}
+
+	private void verifySaveInteractions() {
+		verify(mapperMock).mapToUserJpaEntity(user);
+		verify(repositoryMock).saveAndFlush(userJpaEntity);
+	}
+
+	private DataIntegrityViolationException dataIntegrityViolationWithConstraint(final String constraintName) {
+
+		ConstraintViolationException violation = mock(ConstraintViolationException.class);
+
+		when(violation.getConstraintName()).thenReturn(constraintName);
+
+		return new DataIntegrityViolationException("database error", violation);
 	}
 }
