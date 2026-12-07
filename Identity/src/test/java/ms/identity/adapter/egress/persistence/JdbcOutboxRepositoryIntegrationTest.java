@@ -1,7 +1,14 @@
 package ms.identity.adapter.egress.persistence;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,8 +21,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 
 import ms.identity.application.port.egress.OutboxRepositoryPort;
+import ms.identity.application.port.egress.OutboxRepositoryPort.OutboxEvent;
 import ms.identity.integration.AbstractIntegrationTest;
 
 public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest {
@@ -44,9 +53,9 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 
 		Map<String, Object> row = jdbcTemplate.queryForMap("SELECT * FROM outbox_events WHERE id = ?", eventId);
 
-		assertThat(row.get("id")).isEqualTo(eventId);
-		assertThat(row.get("event_type")).isEqualTo("USER_EMAIL_VERIFICATION_REQUESTED");
-		assertThat(row.get("payload").toString()).contains("user@example.com");
+		assertEquals(row.get("id"), eventId);
+		assertEquals(row.get("event_type"), "USER_EMAIL_VERIFICATION_REQUESTED");
+		assertTrue(row.get("payload").toString().contains("user@example.com"));
 	}
 
 	@Test
@@ -55,13 +64,13 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		List<OutboxRepositoryPort.OutboxEvent> claimed = repository.claimPending(NOW, NOW.plus(Duration.ofMinutes(5)),
 				25);
 
-		assertThat(claimed).hasSize(1);
-		assertThat(claimed.get(0).claimToken()).isNotNull();
+		assertEquals(claimed.size(), 1);
+		assertNotNull(claimed.get(0).claimToken());
 
 		Map<String, Object> row = jdbcTemplate.queryForMap("SELECT * FROM outbox_events WHERE id = ?", eventId);
 
-		assertThat(row.get("claim_token")).isNotNull();
-		assertThat(row.get("claimed_until")).isNotNull();
+		assertNotNull(row.get("claim_token"));
+		assertNotNull(row.get("claimed_until"));
 	}
 
 	@Test
@@ -71,7 +80,7 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		List<OutboxRepositoryPort.OutboxEvent> claimed = repository.claimPending(NOW, NOW.plus(Duration.ofMinutes(5)),
 				25);
 
-		assertThat(claimed).isEmpty();
+		assertEquals(claimed.size(), 0);
 	}
 
 	@Test
@@ -81,7 +90,7 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		List<OutboxRepositoryPort.OutboxEvent> claimed = repository.claimPending(NOW, NOW.plus(Duration.ofMinutes(5)),
 				25);
 
-		assertThat(claimed).isEmpty();
+		assertEquals(claimed.size(), 0);
 	}
 
 	@Test
@@ -94,15 +103,15 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 
 		boolean updated = repository.markPublished(claimed.id(), claimed.claimToken(), NOW);
 
-		assertThat(updated).isTrue();
+		assertTrue(updated);
 
 		Map<String, Object> row = jdbcTemplate.queryForMap("SELECT * FROM outbox_events WHERE id = ?", claimed.id());
 
-		assertThat(row.get("published_at")).isNotNull();
-		assertThat(row.get("claim_token")).isNull();
-		assertThat(row.get("claimed_until")).isNull();
+		assertNotNull(row.get("published_at"));
+		assertNull(row.get("claim_token"));
+		assertNull(row.get("claimed_until"));
 
-		assertThat(row.get("payload").toString()).isEqualTo("{}");
+		assertEquals(row.get("payload").toString(), "{}");
 	}
 
 	@Test
@@ -115,7 +124,7 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 
 		boolean updated = repository.markPublished(claimed.id(), UUID.randomUUID(), NOW);
 
-		assertThat(updated).isFalse();
+		assertFalse(updated);
 	}
 
 	@Test
@@ -128,7 +137,7 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 
 		boolean updated = repository.markPublished(claimed.id(), claimed.claimToken(), NOW.plus(Duration.ofHours(1)));
 
-		assertThat(updated).isFalse();
+		assertFalse(updated);
 	}
 
 	@Test
@@ -144,17 +153,16 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		boolean updated = repository.scheduleRetry(claimed.id(), claimed.claimToken(), 3, nextAttempt, "smtp failure",
 				NOW);
 
-		assertThat(updated).isTrue();
+		assertTrue(updated);
 
 		Map<String, Object> row = jdbcTemplate.queryForMap("SELECT * FROM outbox_events WHERE id = ?", claimed.id());
 
-		assertThat(row.get("attempts")).isEqualTo(3);
-		assertThat(row.get("last_error")).isEqualTo("smtp failure");
-		assertThat(row.get("claim_token")).isNull();
-		assertThat(row.get("claimed_until")).isNull();
+		assertEquals(row.get("attempts"), 3);
+		assertEquals(row.get("last_error"), "smtp failure");
+		assertNull(row.get("claim_token"));
+		assertNull(row.get("claimed_until"));
 
-		assertThat(((Timestamp) row.get("next_attempt_at")).toInstant())
-				.isEqualTo(nextAttempt.truncatedTo(ChronoUnit.MILLIS));
+		assertEquals(((Timestamp) row.get("next_attempt_at")).toInstant(), nextAttempt.truncatedTo(ChronoUnit.MILLIS));
 	}
 
 	@Test
@@ -168,7 +176,7 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		boolean updated = repository.scheduleRetry(claimed.id(), UUID.randomUUID(), 3, NOW.plusSeconds(60), "error",
 				NOW);
 
-		assertThat(updated).isFalse();
+		assertFalse(updated);
 	}
 
 	@Test
@@ -181,7 +189,7 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 				  AND tablename = 'outbox_events'
 				""", String.class);
 
-		assertThat(indexes).anyMatch(index -> index.contains("published_at IS NULL"));
+		assertTrue(indexes.stream().anyMatch(index -> index.contains("published_at IS NULL")));
 	}
 
 	@Test
@@ -194,7 +202,7 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		List<OutboxRepositoryPort.OutboxEvent> claimed = repository.claimPending(NOW, NOW.plus(Duration.ofMinutes(5)),
 				10);
 
-		assertThat(claimed).hasSize(10);
+		assertEquals(claimed.size(), 10);
 	}
 
 	@Test
@@ -206,8 +214,8 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 				  AND table_name = 'outbox_events'
 				""", String.class);
 
-		assertThat(columns).contains("claim_token");
-		assertThat(columns).contains("claimed_until");
+		assertTrue(columns.contains("claim_token"));
+		assertTrue(columns.contains("claimed_until"));
 	}
 
 	@Test
@@ -221,7 +229,7 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		boolean updated = repository.scheduleRetry(claimed.id(), claimed.claimToken(), 1, NOW.plusSeconds(2),
 				"smtp failure", NOW.plus(Duration.ofHours(1)));
 
-		assertThat(updated).isFalse();
+		assertFalse(updated);
 	}
 
 	@Test
@@ -243,10 +251,10 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		boolean publishedWithOldToken = repository.markPublished(eventId, firstClaim.claimToken(), NOW);
 		boolean publishedWithNewToken = repository.markPublished(eventId, secondClaim.claimToken(), NOW);
 
-		assertThat(secondClaim.id()).isEqualTo(eventId);
-		assertThat(secondClaim.claimToken()).isNotEqualTo(firstClaim.claimToken());
-		assertThat(publishedWithOldToken).isFalse();
-		assertThat(publishedWithNewToken).isTrue();
+		assertEquals(secondClaim.id(), eventId);
+		assertNotEquals(secondClaim.claimToken(), firstClaim.claimToken());
+		assertFalse(publishedWithOldToken);
+		assertTrue(publishedWithNewToken);
 	}
 
 	@Test
@@ -265,12 +273,102 @@ public class JdbcOutboxRepositoryIntegrationTest extends AbstractIntegrationTest
 		OutboxRepositoryPort.OutboxEvent secondClaim = repository.claimPending(NOW, NOW.plus(Duration.ofMinutes(5)), 1)
 				.get(0);
 
-		assertThat(secondClaim.claimToken()).isNotEqualTo(firstClaim.claimToken());
+		assertNotEquals(secondClaim.claimToken(), firstClaim.claimToken());
 
 		boolean updated = repository.scheduleRetry(eventId, firstClaim.claimToken(), 1, NOW.plusSeconds(2),
 				"stale worker error", NOW);
 
-		assertThat(updated).isFalse();
+		assertFalse(updated);
+	}
+
+	@Test
+	void shouldSkipLockedEventAndClaimNextAvailableEvent() throws Exception {
+
+		UUID firstEventId = UUID.randomUUID();
+		UUID secondEventId = UUID.randomUUID();
+
+		jdbcTemplate.update("""
+				INSERT INTO outbox_events(
+				    id,
+				    aggregate_type,
+				    aggregate_id,
+				    event_type,
+				    payload,
+				    occurred_at,
+				    next_attempt_at,
+				    attempts
+				)
+				VALUES(
+				    ?,
+				    'USER',
+				    ?,
+				    'USER_EMAIL_VERIFICATION_REQUESTED',
+				    '{}'::jsonb,
+				    ?,
+				    ?,
+				    0
+				)
+				""", firstEventId, UUID.randomUUID(), Timestamp.from(NOW.minusSeconds(10)),
+				Timestamp.from(NOW.minusSeconds(10)));
+
+		jdbcTemplate.update("""
+				INSERT INTO outbox_events(
+				    id,
+				    aggregate_type,
+				    aggregate_id,
+				    event_type,
+				    payload,
+				    occurred_at,
+				    next_attempt_at,
+				    attempts
+				)
+				VALUES(
+				    ?,
+				    'USER',
+				    ?,
+				    'USER_EMAIL_VERIFICATION_REQUESTED',
+				    '{}'::jsonb,
+				    ?,
+				    ?,
+				    0
+				)
+				""", secondEventId, UUID.randomUUID(), Timestamp.from(NOW.minusSeconds(5)),
+				Timestamp.from(NOW.minusSeconds(5)));
+
+		Connection lockingConnection = DataSourceUtils.getConnection(jdbcTemplate.getDataSource());
+
+		lockingConnection.setAutoCommit(false);
+
+		PreparedStatement statement = lockingConnection.prepareStatement("""
+				SELECT id
+				FROM outbox_events
+				WHERE id = ?
+				FOR UPDATE
+				""");
+
+		statement.setObject(1, firstEventId);
+
+		statement.executeQuery();
+
+		List<OutboxEvent> claimed;
+
+		try {
+			claimed = repository.claimPending(NOW, NOW.plus(Duration.ofMinutes(5)), 1);
+
+			assertEquals(claimed.size(), 1);
+
+			assertEquals(claimed.get(0).id(), secondEventId);
+
+		} finally {
+			lockingConnection.rollback();
+			lockingConnection.close();
+		}
+
+		List<OutboxEvent> reclaimed = repository.claimPending(NOW, NOW.plus(Duration.ofMinutes(5)), 1);
+
+		assertEquals(reclaimed.size(), 1);
+
+		assertEquals(reclaimed.get(0).id(), firstEventId);
 	}
 
 	private UUID insertPendingEvent() {
