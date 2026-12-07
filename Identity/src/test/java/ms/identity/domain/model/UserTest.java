@@ -21,7 +21,6 @@ class UserTest {
 	private static final String LAST_NAME = "TestLastname";
 
 	// region User Registration
-
 	@Test
 	void shouldRegisterUserWithPendingVerificationStatus() throws Exception {
 		User user = createUser();

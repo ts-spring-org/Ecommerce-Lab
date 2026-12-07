@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.transaction.Transactional;
 import ms.identity.application.port.egress.OutboxRepositoryPort;
 
 @Repository
@@ -76,7 +76,8 @@ public class JdbcOutboxRepository implements OutboxRepositoryPort {
 					claim_token = NULL,
 					claimed_until = NULL
 				WHERE id = ?
-				AND claim_token > ?
+				AND claim_token = ?
+				AND claimed_until > ?
 				AND published_at IS NULL
 				""", JdbcConverters.toTimestamp(at), id, claimToken, JdbcConverters.toTimestamp(at));
 		return updated == 1;
